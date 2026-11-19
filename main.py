@@ -16,6 +16,7 @@ from src import (
     AWS_IAM_GROUPS_POLICIES_INLINE,
     AWS_IAM_USERS_POLICIES_INLINE,
     AWS_IAM_ATTACHED_USER_POLICIES,
+    AWS_IAM_USER_ACCESS_KEYS,
     ExtractEmrClustersMetrics,
     AWS_EMR_CLUSTERS,
     AWS_EMR_STEPS,
@@ -228,6 +229,17 @@ def import_attached_user_policies():
 
     save_json_files(data, AWS_IAM_ATTACHED_USER_POLICIES, "attached_user_policies")
 
+def import_iam_user_access_keys():## AQUI!!!
+    if os.path.exists(AWS_IAM_USER_ACCESS_KEYS):
+        print(f'A pasta "{AWS_IAM_USER_ACCESS_KEYS}" já existe na pasta de dados.')
+        return
+
+    print("Iniciando a importação dos usuários do IAM.")
+    aws = ExtractIamPolicies()
+    user_names = read_json_files(AWS_IAM_ALL_USERS, 'UserName')
+    data = aws.query_user_access_keys(user_names)
+    save_json_files(data, AWS_IAM_USER_ACCESS_KEYS, "access_keys")
+
 def import_emr_clusters():
     print("Iniciando a importação das métricas dos clusters do EMR.")
     # Gerando as datas a partir do dado parametrizado.
@@ -387,6 +399,7 @@ def main():
         import_group_policies_inline()
         import_user_policies_inline()
         import_attached_user_policies()
+        import_iam_user_access_keys()
     elif args.emr:
         import_emr_clusters()
     elif args.athena:

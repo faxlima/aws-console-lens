@@ -129,3 +129,18 @@ class ExtractIamPolicies:
                         'PolicyArn':policy['PolicyArn']
                     })
         return policies
+
+    def query_user_access_keys(self, user_names):
+        access_keys = []
+        paginator = IAM.get_paginator('list_access_keys')
+
+        for user_name in user_names:
+            for page in paginator.paginate(UserName=user_name):
+                for key in page['AccessKeyMetadata']:
+                    access_keys.append({
+                        'UserName': user_name,
+                        'AccessKeyId': key['AccessKeyId'],
+                        'Status': key['Status'],
+                        'CreateDate': key['CreateDate']
+                    })
+        return access_keys

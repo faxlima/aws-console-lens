@@ -24,6 +24,7 @@ AWS_IAM_GROUPS_POLICIES_INLINE = 'data/iam_groups_policies_inline/'
 AWS_IAM_POLICIES_VERSION = 'data/iam_policies_version/'
 AWS_IAM_USERS_POLICIES_INLINE = 'data/iam_users_policies_inline/'
 AWS_IAM_ATTACHED_USER_POLICIES = 'data/iam_attached_user_policies/'
+AWS_IAM_USER_ACCESS_KEYS = 'data/iam_users_access_keys/'
 
 AWS_EMR_CLUSTERS_CREATED_AFTER = date(2026,2,5)
 AWS_EMR_CLUSTERS_QTD_DIAS_CONSULTA = 60
