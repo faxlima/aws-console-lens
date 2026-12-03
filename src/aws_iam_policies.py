@@ -23,6 +23,33 @@ class ExtractIamPolicies:
 
         return groups
 
+    def query_all_iam_roles(self):
+        paginator = IAM.get_paginator('list_roles')  # Criando um paginator para listar as roles
+
+        # Coletando as roles
+        roles = []
+        for page in paginator.paginate():
+            roles.extend(page['Roles'])
+
+        return roles
+
+    def query_all_iam_roles_with_tags(self):
+        paginator = IAM.get_paginator('list_roles')
+        tag_paginator = IAM.get_paginator('list_role_tags')
+
+        roles = []
+        for page in paginator.paginate():
+            for role in page['Roles']:
+                # Coletando as tags da role
+                tags = []
+                for tag_page in tag_paginator.paginate(RoleName=role['RoleName']):
+                    tags.extend(tag_page['Tags'])
+                
+                role['Tags'] = tags
+                roles.append(role)
+
+        return roles
+    
     def query_iam_user_groups(self, user_names):
         groups = []
 
@@ -74,10 +101,9 @@ class ExtractIamPolicies:
     def query_group_policies_inline(self, group_names):
         policies=[]
         docs=[]
+        paginator = IAM.get_paginator('list_group_policies')
 
         for group_name in group_names:
-            paginator = IAM.get_paginator('list_group_policies')
-
             for page in paginator.paginate(GroupName=group_name):
                 if(len(page['PolicyNames'])>0):
                     policies.append({'GroupName':group_name, 'PolicyNames':page['PolicyNames']})
@@ -97,9 +123,9 @@ class ExtractIamPolicies:
     def query_user_policies_inline(self, user_names):
         policies=[]
         docs=[]
+        paginator = IAM.get_paginator('list_user_policies')
 
-        for user_name in user_names:
-            paginator = IAM.get_paginator('list_user_policies')
+        for user_name in user_names:            
             for page in paginator.paginate(UserName=user_name):
                 if(len(page['PolicyNames'])>0):
                     policies.append({'UserName':user_name, 'PolicyNames':page['PolicyNames']})
@@ -129,6 +155,43 @@ class ExtractIamPolicies:
                         'PolicyArn':policy['PolicyArn']
                     })
         return policies
+
+    def query_attached_role_policies(self, role_names):
+        policies = []
+        paginator = IAM.get_paginator('list_attached_role_policies')
+        for role_name in role_names:
+            # Cria um iterador para as páginas
+            page_iterator = paginator.paginate(RoleName=role_name)
+            for page in page_iterator:
+                for policy in page['AttachedPolicies']:
+                    policies.append({
+                        'RoleName': role_name,
+                        'PolicyName': policy['PolicyName'],
+                        'PolicyArn': policy['PolicyArn']
+                    })
+        return policies
+
+    def query_role_policies_inline(self, role_names):
+        policies = []
+        docs = []
+        paginator = IAM.get_paginator('list_role_policies')
+
+        for role_name in role_names:
+            for page in paginator.paginate(RoleName=role_name):
+                if len(page['PolicyNames']) > 0:
+                    policies.append({'RoleName': role_name, 'PolicyNames': page['PolicyNames']})
+
+        for policy in policies:
+            role_name = policy['RoleName']
+            for policy_name in policy['PolicyNames']:
+                response = IAM.get_role_policy(RoleName=role_name, PolicyName=policy_name)
+                docs.append({
+                    'RoleName': response['RoleName'],
+                    'PolicyName': response['PolicyName'],
+                    'PolicyDocument': response['PolicyDocument']
+                })
+
+        return docs
 
     def query_user_access_keys(self, user_names):
         access_keys = []

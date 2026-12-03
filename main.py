@@ -9,6 +9,7 @@ from src import (
     ExtractIamPolicies,
     AWS_IAM_ALL_USERS,
     AWS_IAM_ALL_GROUPS,
+    AWS_IAM_ALL_ROLES,
     AWS_IAM_USERS_GROUPS,
     AWS_IAM_ALL_POLICIES,
     AWS_IAM_GROUPS_POLICIES,
@@ -16,6 +17,8 @@ from src import (
     AWS_IAM_GROUPS_POLICIES_INLINE,
     AWS_IAM_USERS_POLICIES_INLINE,
     AWS_IAM_ATTACHED_USER_POLICIES,
+    AWS_IAM_ATTACHED_ROLE_POLICIES,
+    AWS_IAM_ROLES_POLICIES_INLINE,
     AWS_IAM_USER_ACCESS_KEYS,
     ExtractEmrClustersMetrics,
     AWS_EMR_CLUSTERS,
@@ -149,6 +152,15 @@ def import_all_iam_groups():
     aws = ExtractIamPolicies()
     save_json_files(aws.query_all_iam_groups(), AWS_IAM_ALL_GROUPS, "group")
 
+def import_all_iam_roles():
+    if os.path.exists(AWS_IAM_ALL_ROLES):
+        print(f'A pasta "{AWS_IAM_ALL_ROLES}" já existe na pasta de dados.')
+        return
+
+    print("Iniciando a importação das roles do IAM.")
+    aws = ExtractIamPolicies()
+    save_json_files(aws.query_all_iam_roles_with_tags(), AWS_IAM_ALL_ROLES, "role")
+
 def import_iam_users_groups():
     if os.path.exists(AWS_IAM_USERS_GROUPS):
         print(f'A pasta "{AWS_IAM_USERS_GROUPS}" já existe na pasta de dados.')
@@ -229,7 +241,30 @@ def import_attached_user_policies():
 
     save_json_files(data, AWS_IAM_ATTACHED_USER_POLICIES, "attached_user_policies")
 
-def import_iam_user_access_keys():## AQUI!!!
+def import_attached_role_policies():
+    if os.path.exists(AWS_IAM_ATTACHED_ROLE_POLICIES):
+        print(f'A pasta "{AWS_IAM_ATTACHED_ROLE_POLICIES}" já existe na pasta de dados.')
+        return
+
+    print("Iniciando a importação das políticas ANEXADAS às roles do IAM.")
+    aws = ExtractIamPolicies()
+    role_names = read_json_files(AWS_IAM_ALL_ROLES, 'RoleName')
+    data = aws.query_attached_role_policies(role_names)
+
+    save_json_files(data, AWS_IAM_ATTACHED_ROLE_POLICIES, "attached_role_policies")
+
+def import_role_policies_inline():
+    if os.path.exists(AWS_IAM_ROLES_POLICIES_INLINE):
+        print(f'A pasta "{AWS_IAM_ROLES_POLICIES_INLINE}" já existe na pasta de dados.')
+        return
+
+    print("Iniciando a importação das políticas IN LINE das roles do IAM.")
+    aws = ExtractIamPolicies()
+    role_names = read_json_files(AWS_IAM_ALL_ROLES, 'RoleName')
+    data = aws.query_role_policies_inline(role_names)
+    save_json_files(data, AWS_IAM_ROLES_POLICIES_INLINE, "role_policy_inline")
+
+def import_iam_user_access_keys():
     if os.path.exists(AWS_IAM_USER_ACCESS_KEYS):
         print(f'A pasta "{AWS_IAM_USER_ACCESS_KEYS}" já existe na pasta de dados.')
         return
@@ -392,6 +427,9 @@ def main():
     elif args.iam:
         import_all_iam_users()
         import_all_iam_groups()
+        import_all_iam_roles()
+        import_attached_role_policies()
+        import_role_policies_inline()
         import_iam_users_groups()
         import_iam_all_policies()
         import_iam_groups_policies()
